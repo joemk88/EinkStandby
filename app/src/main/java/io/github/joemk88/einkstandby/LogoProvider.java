@@ -47,6 +47,7 @@ public class LogoProvider extends ContentProvider {
             if ("show_logo".equals(method)) {
                 Prefs.setShowing(ctx, true);
                 Prefs.setStandbyStartedAt(ctx, System.currentTimeMillis());
+                SleepService.ensureEnabled(ctx);
                 if (Prefs.mode(ctx) == Prefs.MODE_PICTURE) {
                     if (Prefs.picIntervalMin(ctx) == 0) Pictures.advance(ctx);
                     else Pictures.maybeAdvanceForTime(ctx);

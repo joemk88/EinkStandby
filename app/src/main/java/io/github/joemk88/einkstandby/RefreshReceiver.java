@@ -104,18 +104,27 @@ public class RefreshReceiver extends BroadcastReceiver {
         });
     }
 
+    /**
+     * Screen off after a refresh. Prefers the accessibility helper (same as the power button, keeps
+     * fingerprint unlock). Device admin lockNow() is only a fallback: Android then demands the PIN
+     * on the next unlock ("locked by admin").
+     */
     static void sleepNow(Context c) {
+        if (SleepService.lockScreen()) {
+            Log.d(TAG, "refresh: screen off (power-button style)");
+            return;
+        }
         DevicePolicyManager dpm = c.getSystemService(DevicePolicyManager.class);
         ComponentName admin = new ComponentName(c, AdminReceiver.class);
         if (dpm != null && dpm.isAdminActive(admin)) {
             try {
                 dpm.lockNow();
-                Log.d(TAG, "refresh: lockNow()");
+                Log.w(TAG, "refresh: lockNow() fallback - next unlock will need the PIN");
             } catch (SecurityException e) {
                 Log.e(TAG, "lockNow failed", e);
             }
         } else {
-            Log.w(TAG, "device admin not active - screen stays on until the normal timeout");
+            Log.w(TAG, "no screen-off helper - screen stays on until the normal timeout");
         }
     }
 }

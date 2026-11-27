@@ -491,7 +491,9 @@ public class SettingsActivity extends WidgetFlowActivity {
 
     private void refreshPermissions() {
         permBox.removeAllViews();
+        SleepService.ensureEnabled(this);
         boolean overlay = Settings.canDrawOverlays(this);
+        boolean screenOff = SleepService.isEnabled(this);
         DevicePolicyManager dpm = getSystemService(DevicePolicyManager.class);
         ComponentName admin = new ComponentName(this, AdminReceiver.class);
         boolean isAdmin = dpm.isAdminActive(admin);
@@ -499,11 +501,11 @@ public class SettingsActivity extends WidgetFlowActivity {
                 || getSystemService(AlarmManager.class).canScheduleExactAlarms();
         boolean notifNeeded = Prefs.notifEnabled(this);
         boolean notifOk = !notifNeeded || NotifyService.hasAccess(this);
-        boolean allOk = overlay && isAdmin && exact && notifOk;
+        boolean allOk = overlay && screenOff && exact && notifOk;
         if (!allOk) permOpen = true;
 
-        permHeader.setText((allOk ? "✓ Permissions: all granted" : "⚠ Permissions need attention")
-                + (permOpen ? "  ▾" : "  ▸"));
+        permHeader.setText((allOk ? "\u2713 Permissions: all granted" : "\u26A0 Permissions need attention")
+                + (permOpen ? "  \u25BE" : "  \u25B8"));
         permHeader.setTextColor(allOk ? Color.DKGRAY : Color.BLACK);
         permHeader.setTypeface(allOk ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
         permBox.setVisibility(permOpen ? View.VISIBLE : View.GONE);
@@ -512,14 +514,13 @@ public class SettingsActivity extends WidgetFlowActivity {
         permBox.addView(permRow("Display over other apps (start standby from background)", overlay,
                 () -> startSafely(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:" + getPackageName())))));
-        permBox.addView(permRow("Device admin (screen off after each refresh)", isAdmin, () -> {
-            Intent i = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
-                    .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
-                    .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                            "Used only to switch the screen off again after a standby refresh.");
-            startSafely(i);
-        }));
-        permBox.addView(permRow("Exact alarms", exact, null));
+        permBox.addView(permRow("Screen off after refresh (accessibility: \"Eink Standby screen off\"). "
+                + "Works like the power button, so fingerprint unlock keeps working.", screenOff,
+                () -> {
+                    Toast.makeText(this, "Turn on \"Eink Standby screen off\" under Downloaded apps.",
+                            Toast.LENGTH_LONG).show();
+                    startSafely(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                }));
         if (notifNeeded) {
             permBox.addView(permRow("Notification access (show notifications on standby)", notifOk, () -> {
                 Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
@@ -532,9 +533,18 @@ public class SettingsActivity extends WidgetFlowActivity {
                 }
             }));
         }
+        permBox.addView(permRow("Exact alarms", exact, null));
+
+        // Device admin is only a fallback now: its lockNow() makes the next unlock need the PIN.
         if (isAdmin) {
+            TextView note = new TextView(this);
+            note.setText(screenOff
+                    ? "Device admin is still on but no longer needed. Remove it so Android never asks for the PIN instead of your fingerprint."
+                    : "Device admin is used as a fallback. Its lock makes the next unlock need your PIN; turn on the screen-off helper above to avoid that.");
+            note.setPadding(dp(8), dp(6), 0, 0);
+            permBox.addView(note);
             Button remove = new Button(this);
-            remove.setText("Remove device admin (needed before uninstalling)");
+            remove.setText("Remove device admin");
             remove.setAllCaps(false);
             remove.setOnClickListener(v -> {
                 dpm.removeActiveAdmin(admin);

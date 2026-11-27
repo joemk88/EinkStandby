@@ -15,4 +15,5 @@ echo Using %APK%
 adb install -r "%APK%"
 rem Permissions added in later versions (harmless if already granted)
 adb shell cmd notification allow_listener %PKG%/%PKG%.NotifyService
+adb shell pm grant %PKG% android.permission.WRITE_SECURE_SETTINGS
 pause

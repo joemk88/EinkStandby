@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_desc">Lets Eink Standby switch the screen off after it refreshes the standby screen, the same way the power button does, so fingerprint unlock keeps working. It does not read anything on your screen.</string>
+</resources>

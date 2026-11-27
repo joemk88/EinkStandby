@@ -38,7 +38,9 @@ if errorlevel 1 (
 rem 3. Permissions (all can also be granted from the app's Permissions section)
 echo Granting permissions...
 adb shell appops set %PKG% SYSTEM_ALERT_WINDOW allow
-adb shell dpm set-active-admin %PKG%/.AdminReceiver
+rem Lets the app switch on its own screen-off helper (accessibility), which turns the screen
+rem off like the power button after a refresh, so fingerprint unlock keeps working.
+adb shell pm grant %PKG% android.permission.WRITE_SECURE_SETTINGS
 adb shell appwidget grantbind --package %PKG%
 adb shell cmd notification allow_listener %PKG%/%PKG%.NotifyService
 

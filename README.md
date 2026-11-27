@@ -1,3 +1,5 @@
+<img src="icon.svg" width="96" alt="Eink Standby icon">
+
 # Eink Standby
 
 A customisable standby (sleep) screen for Bigme e-ink devices such as the **HiBreak Pro**.
@@ -59,7 +61,7 @@ adb install EinkStandby-v1.0.apk
 
 # permissions
 adb shell appops set io.github.joemk88.einkstandby SYSTEM_ALERT_WINDOW allow
-adb shell dpm set-active-admin io.github.joemk88.einkstandby/.AdminReceiver
+adb shell pm grant io.github.joemk88.einkstandby android.permission.WRITE_SECURE_SETTINGS
 adb shell appwidget grantbind --package io.github.joemk88.einkstandby
 adb shell cmd notification allow_listener io.github.joemk88.einkstandby/io.github.joemk88.einkstandby.NotifyService
 ```
@@ -73,15 +75,16 @@ settings are kept.
 
 Run **`restore-stock-standby.bat`**. It removes Eink Standby and reinstalls the backup from step 3.
 
-Android won't uninstall an app that is a device admin. If the script can't remove it, open Eink Standby,
-expand **Permissions**, tap **Remove device admin**, then run the script again.
+If you used an early test version that was set up as a device admin, Android won't uninstall it until
+that is removed: open Eink Standby, expand **Permissions**, tap **Remove device admin**, then run the
+script again.
 
 ## Permissions
 
 | Permission | Why |
 |---|---|
 | Display over other apps | Lets the standby screen start when the device goes to sleep. |
-| Device admin (lock screen only) | Switches the screen off again after each refresh. Nothing else is used. |
+| Screen-off helper (accessibility service "Eink Standby screen off") | Switches the screen off again after each refresh, exactly like the power button, so fingerprint unlock keeps working. It reads nothing on screen. The app turns it on by itself when given `WRITE_SECURE_SETTINGS` over ADB (the install script does this); otherwise turn it on in Settings → Accessibility. |
 | Widget access | Lets it show other apps' widgets, the same as a launcher. |
 | Notification access | Shows notifications on the standby screen. Only needed if notifications are on. |
 | See all apps | Needed to list every app's widgets, the same as launchers like Nova. |
@@ -108,7 +111,8 @@ Eink Standby provides that same provider, so the system shows its screen instead
 
 For refreshes while asleep it uses a wake lock tagged `com.xrz.screensaver`, which Bigme's power manager
 treats as "wake-up only" (panel refresh, no front light, no unlock), then switches the screen off again
-with `DevicePolicyManager.lockNow()`.
+with an accessibility "lock screen" action, the same as pressing the power button. (Device admin
+`lockNow()` would also work, but Android then demands the PIN instead of the fingerprint on the next unlock.)
 
 ## Building from source
 
@@ -120,6 +124,11 @@ Plain Java, no dependencies; min SDK 30, target SDK 34.
 Not affiliated with or endorsed by Bigme. It replaces a system component on your device, so use it at
 your own risk. Keep the backup of Bigme's standby app so you can always go back.
 
+## Credits
+
+App icon: **Owl** from [Lucide Lab](https://github.com/lucide-icons/lucide-lab) by Lucide Contributors,
+used under the [ISC License](LICENSES/lucide-lab-ISC.txt).
+
 ## License
 
-[MIT](LICENSE)
+The app's code is [MIT](LICENSE). The icon is ISC (see [Credits](#credits)).
