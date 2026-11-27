@@ -1,0 +1,125 @@
+# Eink Standby
+
+A customisable standby (sleep) screen for Bigme e-ink devices such as the **HiBreak Pro**.
+It replaces Bigme's built-in standby app, **without root**.
+
+Put any Android widgets on your sleep screen (clocks, weather, calendar and more), over a plain colour,
+your own pictures, or whatever was last on screen. Notifications show up while the device sleeps, and the
+screen can refresh on its own without turning on the front light or showing the PIN screen.
+
+## Features
+
+- **Any widgets:** clocks, weather (e.g. Weawow), calendars, KWGT and more. Drag and resize them in a
+  full-screen **layout editor** that looks exactly like the standby screen.
+- **Three modes**
+  - **Blank background:** white, black, or any colour from a colour wheel (for colour e-ink devices).
+  - **Picture:** a single picture or a carousel (change on every sleep, or every 1–240 minutes; fill or fit;
+    shuffle). Pictures are read fresh from their files every time, so an image another app keeps rewriting
+    (for example a KOReader screensaver plugin) always shows the latest version.
+  - **Transparent:** keeps whatever was on screen when it went to sleep, with an adjustable tint of the
+    background colour laid over it.
+- **Refresh while asleep:** every 1–60 minutes, using Bigme's own "wake-up only" mode: the front light stays
+  off, touch stays disabled and the PIN screen is never shown.
+- **Notifications on standby**, like the stock app: grouped per message, per sender or per app; only new
+  ones since it went to sleep, or all of them; wakes the screen to show a new one. Calls, music, progress
+  and silent notifications are left out. The notification panel can be moved and resized like a widget.
+- Works with a PIN, pattern or password lock.
+
+## Requirements
+
+- A Bigme device that uses Bigme's standby app (`com.xrz.standby`). Developed and tested on a
+  **HiBreak Pro, Android 14**. Other Bigme models with the same standby app should work but are untested.
+- A Windows PC with [ADB (platform-tools)](https://developer.android.com/tools/releases/platform-tools),
+  for a one-time setup. Mac/Linux users can run the same `adb` commands by hand (see below).
+
+## Install
+
+1. On the Bigme device, turn on **Developer options → USB debugging**, connect it to your PC and allow
+   debugging when asked. `adb devices` should list it as `device`.
+2. From the [latest release](https://github.com/joemk88/EinkStandby/releases/latest), download
+   `EinkStandby-v1.0.apk` and the four `.bat` scripts into one folder.
+3. Double-click **`install-eink-standby.bat`**. It:
+   1. backs up Bigme's standby app to `%USERPROFILE%\standby.apk` (so you can go back later),
+   2. removes Bigme's standby app. It may print `Failure [DELETE_FAILED_INTERNAL_ERROR]`; that's normal,
+      it is still removed,
+   3. installs Eink Standby,
+   4. grants its permissions (see [Permissions](#permissions)).
+4. Open **Eink Standby** on the device, tap **EDIT LAYOUT** and add your widgets. Press power to try it.
+
+### Without the scripts (any OS)
+
+```sh
+# back up the stock standby app
+adb shell "cp \"$(pm path com.xrz.standby | head -n1 | cut -d: -f2)\" /sdcard/standby_backup.apk"
+adb pull /sdcard/standby_backup.apk standby.apk
+
+# replace it
+adb uninstall com.xrz.standby
+adb install EinkStandby-v1.0.apk
+
+# permissions
+adb shell appops set io.github.joemk88.einkstandby SYSTEM_ALERT_WINDOW allow
+adb shell dpm set-active-admin io.github.joemk88.einkstandby/.AdminReceiver
+adb shell appwidget grantbind --package io.github.joemk88.einkstandby
+adb shell cmd notification allow_listener io.github.joemk88.einkstandby/io.github.joemk88.einkstandby.NotifyService
+```
+
+## Updating
+
+Download the new APK next to the scripts and run **`update-eink-standby.bat`**. Your widgets, layout and
+settings are kept.
+
+## Going back to Bigme's standby
+
+Run **`restore-stock-standby.bat`**. It removes Eink Standby and reinstalls the backup from step 3.
+
+Android won't uninstall an app that is a device admin. If the script can't remove it, open Eink Standby,
+expand **Permissions**, tap **Remove device admin**, then run the script again.
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| Display over other apps | Lets the standby screen start when the device goes to sleep. |
+| Device admin (lock screen only) | Switches the screen off again after each refresh. Nothing else is used. |
+| Widget access | Lets it show other apps' widgets, the same as a launcher. |
+| Notification access | Shows notifications on the standby screen. Only needed if notifications are on. |
+| See all apps | Needed to list every app's widgets, the same as launchers like Nova. |
+
+Everything runs on the device. The app has no internet permission and collects nothing.
+
+## Tips
+
+- **A widget is empty?** Tap ⚙ next to it (in settings or the layout editor) to finish that widget's own
+  setup, or ⟳ to ask its app to redraw it.
+- **Widgets update when their own app runs.** Clocks are always current; for weather and similar, keep
+  **Ask widgets to update on every refresh** on. Turn it off if it costs noticeable battery.
+- **Too many notification cards?** Cards shrink to fit the notification panel. Make the panel taller in the
+  layout editor for more detail.
+- **Transparent mode doesn't refresh**, because a refresh would show the lock screen behind the widgets
+  instead of the last screen (Bigme's own transparent mode has the same limit).
+- **After a Bigme system update**, if Bigme's standby comes back, run `install-eink-standby.bat` again.
+
+## How it works
+
+When the screen turns off, Bigme's system calls the content provider `com.xrz.LogoProvider`
+(`show_logo`), waits 1.5 s for the e-ink panel to update, then sleeps. On wake it calls `hide_logo`.
+Eink Standby provides that same provider, so the system shows its screen instead of Bigme's.
+
+For refreshes while asleep it uses a wake lock tagged `com.xrz.screensaver`, which Bigme's power manager
+treats as "wake-up only" (panel refresh, no front light, no unlock), then switches the screen off again
+with `DevicePolicyManager.lockNow()`.
+
+## Building from source
+
+Open the folder in Android Studio and use **Build → Generate App Bundles or APKs → Generate APKs**.
+Plain Java, no dependencies; min SDK 30, target SDK 34.
+
+## Disclaimer
+
+Not affiliated with or endorsed by Bigme. It replaces a system component on your device, so use it at
+your own risk. Keep the backup of Bigme's standby app so you can always go back.
+
+## License
+
+[MIT](LICENSE)

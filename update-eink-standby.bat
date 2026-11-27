@@ -1,0 +1,18 @@
+@echo off
+setlocal
+rem Installs a newer Eink Standby over the existing one (keeps settings, widgets and layout).
+rem Usage: put EinkStandby-*.apk next to this script and double-click it, or drag the APK onto it.
+set PKG=io.github.joemk88.einkstandby
+set "APK=%~1"
+if "%APK%"=="" for %%F in ("%~dp0EinkStandby*.apk") do set "APK=%%~fF"
+if "%APK%"=="" if exist "%~dp0app\build\outputs\apk\debug\app-debug.apk" set "APK=%~dp0app\build\outputs\apk\debug\app-debug.apk"
+if "%APK%"=="" (
+  echo Could not find the Eink Standby APK. Put it next to this script or drag it onto it.
+  pause
+  exit /b 1
+)
+echo Using %APK%
+adb install -r "%APK%"
+rem Permissions added in later versions (harmless if already granted)
+adb shell cmd notification allow_listener %PKG%/%PKG%.NotifyService
+pause
