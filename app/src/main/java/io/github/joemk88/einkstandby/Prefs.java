@@ -78,16 +78,20 @@ final class Prefs {
     static int settleSeconds(Context c) { return Math.max(1, Math.min(8, sp(c).getInt("settle_s", 3))); }
     static void setSettleSeconds(Context c, int v) { sp(c).edit().putInt("settle_s", v).apply(); }
 
-    // ---- display ----
-    static boolean grayscale(Context c) { return sp(c).getBoolean("grayscale", true); }
-    static void setGrayscale(Context c, boolean v) { sp(c).edit().putBoolean("grayscale", v).apply(); }
-
     /** Send each widget app an update request on every refresh (helps clocks; may use more battery). */
     static boolean nudgeWidgets(Context c) { return sp(c).getBoolean("nudge", true); }
     static void setNudgeWidgets(Context c, boolean v) { sp(c).edit().putBoolean("nudge", v).apply(); }
 
     static boolean showStamp(Context c) { return sp(c).getBoolean("show_stamp", true); }
     static void setShowStamp(Context c, boolean v) { sp(c).edit().putBoolean("show_stamp", v).apply(); }
+
+    // ---- quiet hours (minutes after midnight) ----
+    static boolean quietOn(Context c) { return sp(c).getBoolean("quiet_on", false); }
+    static void setQuietOn(Context c, boolean v) { sp(c).edit().putBoolean("quiet_on", v).apply(); }
+    static int quietFrom(Context c) { return sp(c).getInt("quiet_from", 22 * 60); }
+    static void setQuietFrom(Context c, int v) { sp(c).edit().putInt("quiet_from", v).apply(); }
+    static int quietTo(Context c) { return sp(c).getInt("quiet_to", 7 * 60); }
+    static void setQuietTo(Context c, int v) { sp(c).edit().putInt("quiet_to", v).apply(); }
 
     // ---- notifications ----
     static boolean notifEnabled(Context c) { return sp(c).getBoolean("notif_on", true); }

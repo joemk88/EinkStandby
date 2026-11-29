@@ -1,5 +1,6 @@
 package io.github.joemk88.einkstandby;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.media.AudioManager;
 import android.os.Handler;
@@ -13,7 +14,7 @@ import android.util.Log;
  *     treats that tag as "wake-up only": panel refreshes, front light stays off, touch stays
  *     disabled and hide_logo is NOT sent
  *  2. give widgets a few seconds to update, redraw notifications and the time stamp
- *  3. lockNow() (device admin) to switch the screen off again
+ *  3. switch the screen off again (accessibility helper, like the power button)
  * Used for timed refreshes, picture changes and new notifications.
  */
 final class Refresher {
@@ -31,7 +32,12 @@ final class Refresher {
 
     private Refresher() {}
 
-    /** Must be called on the main thread. done (may be null) runs when finished or skipped. */
+    /**
+     * Must be called on the main thread. done (may be null) runs when finished or skipped.
+     * Lint wants wake lock tags like "app:tag", but this one must be exactly "com.xrz.screensaver":
+     * it is the tag Bigme's power manager looks for to make the wake "wake-up only".
+     */
+    @SuppressLint("InvalidWakeLockTag")
     static void wakeAndRefresh(Context ctx, String why, Runnable done) {
         final Context c = ctx.getApplicationContext();
         if (!Prefs.isShowing(c)) {
@@ -42,6 +48,12 @@ final class Refresher {
         if (pm.isInteractive() && !busy) {
             // Screen already on (user awake): just redraw what is cheap.
             StandbyActivity.refreshNotificationsCurrent();
+            if (done != null) done.run();
+            return;
+        }
+        if (QuietHours.isQuietNow(c)) {
+            // Covers notification wakes; timed refreshes are already held back by scheduleNext.
+            Log.d(TAG, "refresh (" + why + ") skipped: quiet hours");
             if (done != null) done.run();
             return;
         }

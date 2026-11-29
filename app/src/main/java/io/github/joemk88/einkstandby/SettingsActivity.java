@@ -166,6 +166,44 @@ public class SettingsActivity extends WidgetFlowActivity {
         col.addView(switchRow("Show last refresh time", Prefs.showStamp(this),
                 v -> Prefs.setShowStamp(this, v)));
 
+        // Quiet hours: no refreshes at all inside a daily window.
+        final LinearLayout quietBox = new LinearLayout(this);
+        quietBox.setOrientation(LinearLayout.VERTICAL);
+        TextView quietHint = new TextView(this);
+        quietHint.setText("No timed refreshes, picture changes or notification wakes in this window. "
+                + "The screen catches up when it ends.");
+        quietHint.setTextSize(13);
+        quietHint.setTextColor(Color.DKGRAY);
+        quietBox.addView(quietHint);
+        LinearLayout quietTimes = new LinearLayout(this);
+        quietTimes.setOrientation(LinearLayout.HORIZONTAL);
+        final Button quietFrom = new Button(this);
+        final Button quietTo = new Button(this);
+        quietFrom.setAllCaps(false);
+        quietTo.setAllCaps(false);
+        final Runnable quietLabels = () -> {
+            quietFrom.setText("From " + QuietHours.label(this, Prefs.quietFrom(this)));
+            quietTo.setText("To " + QuietHours.label(this, Prefs.quietTo(this)));
+        };
+        quietLabels.run();
+        quietFrom.setOnClickListener(v -> pickTime(Prefs.quietFrom(this), m -> {
+            Prefs.setQuietFrom(this, m);
+            quietLabels.run();
+        }));
+        quietTo.setOnClickListener(v -> pickTime(Prefs.quietTo(this), m -> {
+            Prefs.setQuietTo(this, m);
+            quietLabels.run();
+        }));
+        quietTimes.addView(quietFrom, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        quietTimes.addView(quietTo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        quietBox.addView(quietTimes);
+        quietBox.setVisibility(Prefs.quietOn(this) ? View.VISIBLE : View.GONE);
+        col.addView(switchRow("Quiet hours", Prefs.quietOn(this), v -> {
+            Prefs.setQuietOn(this, v);
+            quietBox.setVisibility(v ? View.VISIBLE : View.GONE);
+        }));
+        col.addView(quietBox);
+
         // ---- widgets ----
         col.addView(header("Widgets"));
         Button add = new Button(this);
@@ -720,6 +758,11 @@ public class SettingsActivity extends WidgetFlowActivity {
         s.setOnCheckedChangeListener((b, v) -> sink.put(v));
         s.setPadding(0, dp(6), 0, dp(6));
         return s;
+    }
+
+    private void pickTime(int minutes, IntSink sink) {
+        new android.app.TimePickerDialog(this, (tp, h, m) -> sink.put(h * 60 + m),
+                minutes / 60, minutes % 60, android.text.format.DateFormat.is24HourFormat(this)).show();
     }
 
     private Button smallButton(String text, View.OnClickListener l) {

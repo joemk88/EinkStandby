@@ -211,6 +211,60 @@ final class Pictures {
     }
 
     /** Loads a picture fresh from its source, scaled to roughly cover reqW x reqH. Null on failure. */
+    // ---- decoded-picture cache: decode again only when the file itself changes ----
+    private static String cachedSig;
+    private static Bitmap cachedBmp;
+
+    /**
+     * Identity of the picture's current contents (path + last-modified time + size + target size),
+     * or null if the source can't say when it last changed.
+     */
+    static String signature(Context c, Ref r, int reqW, int reqH) {
+        String stamp = null;
+        try {
+            if (r.file != null) {
+                if (r.file.exists()) stamp = r.file.lastModified() + ":" + r.file.length();
+            } else {
+                try (Cursor cur = c.getContentResolver().query(r.uri, new String[]{
+                        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                        DocumentsContract.Document.COLUMN_SIZE}, null, null, null)) {
+                    if (cur != null && cur.moveToFirst() && !cur.isNull(0)) {
+                        long mod = cur.getLong(0);
+                        long size = cur.isNull(1) ? -1 : cur.getLong(1);
+                        if (mod > 0) stamp = mod + ":" + size;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(Prefs.TAG, "could not read modified time of " + r.key(), e);
+        }
+        return stamp == null ? null : r.key() + "|" + stamp + "|" + reqW + "x" + reqH;
+    }
+
+    /**
+     * Like load(), but reuses the last decoded bitmap while the file is unchanged. Checking the
+     * modified time is a tiny lookup; decoding a full-screen picture is the expensive part.
+     */
+    static Bitmap loadCached(Context c, Ref r, int reqW, int reqH) {
+        String sig = signature(c, r, reqW, reqH);
+        if (sig != null && sig.equals(cachedSig) && cachedBmp != null) {
+            Log.d(Prefs.TAG, "picture unchanged - reusing decoded copy");
+            return cachedBmp;
+        }
+        long t0 = System.currentTimeMillis();
+        Bitmap b = load(c, r, reqW, reqH);
+        Log.d(Prefs.TAG, "picture decoded in " + (System.currentTimeMillis() - t0) + " ms"
+                + (sig == null ? " (source has no modified time - decoding every refresh)" : ""));
+        if (b != null && sig != null) {
+            cachedSig = sig;
+            cachedBmp = b;
+        } else {
+            cachedSig = null;
+            cachedBmp = null;
+        }
+        return b;
+    }
+
     static Bitmap load(Context c, Ref r, int reqW, int reqH) {
         try {
             if (r.file != null) {

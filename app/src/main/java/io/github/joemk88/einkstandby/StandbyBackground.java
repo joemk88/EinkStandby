@@ -21,6 +21,7 @@ final class StandbyBackground {
         if (mode == Prefs.MODE_TRANSPARENT) {
             root.setBackgroundColor(transparentTint(c));
             bg.setImageDrawable(null);
+            bg.setTag(null);
             bg.setVisibility(View.GONE);
             return;
         }
@@ -29,9 +30,13 @@ final class StandbyBackground {
             Pictures.Ref r = Pictures.current(c);
             if (r != null) {
                 int[] px = Pictures.screenPx(c);
-                Bitmap b = Pictures.load(c, r, px[0], px[1]);
+                Bitmap b = Pictures.loadCached(c, r, px[0], px[1]);
                 if (b != null) {
-                    bg.setImageBitmap(b);
+                    // Same bitmap already on screen (file unchanged): nothing to redo.
+                    if (bg.getTag() != b) {
+                        bg.setImageBitmap(b);
+                        bg.setTag(b);
+                    }
                     bg.setScaleType(Prefs.picScale(c) == Prefs.SCALE_FIT
                             ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                     bg.setVisibility(View.VISIBLE);
@@ -40,6 +45,7 @@ final class StandbyBackground {
             }
         }
         bg.setImageDrawable(null);
+        bg.setTag(null);
         bg.setVisibility(View.GONE);
     }
 }

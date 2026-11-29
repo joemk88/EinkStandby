@@ -8,9 +8,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.PowerManager;
 import android.util.Log;
 
 import java.text.DateFormat;
@@ -18,24 +15,12 @@ import java.util.Calendar;
 import java.util.Date;
 
 /**
- * Periodic refresh while in standby:
- *  1. alarm fires
- *  2. wake the screen with a wake lock tagged "com.xrz.screensaver" - Bigme's PowerManagerService
- *     treats that tag as "wake-up only": panel refreshes, front light stays off, touch stays
- *     disabled and hide_logo is NOT sent
- *  3. give widgets a few seconds to update
- *  4. lockNow() (device admin) to switch the screen off again
+ * Timed refreshes while in standby: schedules the next alarm (refresh interval, picture change,
+ * quiet hours) and hands each alarm to Refresher, which does the actual wake-up-only refresh.
  */
 public class RefreshReceiver extends BroadcastReceiver {
     private static final String TAG = Prefs.TAG;
     static final String ACTION = "io.github.joemk88.einkstandby.REFRESH";
-
-    /** Bigme-specific: PowerManagerService sets mIsWakeUpOnly for this exact tag. */
-    private static final String WAKE_TAG = "com.xrz.screensaver";
-    /** ACQUIRE_CAUSES_WAKEUP | FULL_WAKE_LOCK - same flags the stock standby uses. */
-    @SuppressWarnings("deprecation")
-    private static final int WAKE_FLAGS =
-            PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.FULL_WAKE_LOCK;
 
     private static PendingIntent pending(Context c) {
         Intent i = new Intent(c, RefreshReceiver.class).setAction(ACTION);
@@ -70,6 +55,12 @@ public class RefreshReceiver extends BroadcastReceiver {
         if (t < 0) {
             Log.d(TAG, "nothing to refresh");
             return;
+        }
+        long quietEnd = QuietHours.endIfQuiet(c, t);
+        if (quietEnd > 0) {
+            Log.d(TAG, "quiet hours - holding refreshes until "
+                    + DateFormat.getTimeInstance().format(new Date(quietEnd)));
+            t = quietEnd;
         }
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {

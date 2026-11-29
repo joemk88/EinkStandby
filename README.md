@@ -16,12 +16,15 @@ screen can refresh on its own without turning on the front light or showing the 
 - **Three modes**
   - **Blank background:** white, black, or any colour from a colour wheel (for colour e-ink devices).
   - **Picture:** a single picture or a carousel (change on every sleep, or every 1–240 minutes; fill or fit;
-    shuffle). Pictures are read fresh from their files every time, so an image another app keeps rewriting
-    (for example a KOReader screensaver plugin) always shows the latest version.
+    shuffle). On each refresh the app checks whether the file has changed and only decodes it again if it
+    has, so an image another app keeps rewriting (for example a KOReader screensaver plugin) always shows
+    the latest version without wasting battery on one that hasn't changed.
   - **Transparent:** keeps whatever was on screen when it went to sleep, with an adjustable tint of the
     background colour laid over it.
 - **Refresh while asleep:** every 1–60 minutes, using Bigme's own "wake-up only" mode: the front light stays
   off, touch stays disabled and the PIN screen is never shown.
+- **Quiet hours:** an optional daily window (for example overnight) with no refreshes, picture changes or
+  notification wakes. The screen catches up when it ends.
 - **Notifications on standby**, like the stock app: grouped per message, per sender or per app; only new
   ones since it went to sleep, or all of them; wakes the screen to show a new one. Calls, music, progress
   and silent notifications are left out. The notification panel can be moved and resized like a widget.
