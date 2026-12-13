@@ -43,6 +43,11 @@ rem off like the power button after a refresh, so fingerprint unlock keeps worki
 adb shell pm grant %PKG% android.permission.WRITE_SECURE_SETTINGS
 adb shell appwidget grantbind --package %PKG%
 adb shell cmd notification allow_listener %PKG%/%PKG%.NotifyService
+rem Android Auto fix (github.com/joemk88/hibreak-android-auto-fix): Bigme's text-enhance
+rem shader follows whichever app is in front. While the phone sleeps during Android Auto that
+rem is Eink Standby, so the car screen would get halos. 0 = no text enhance for this app.
+echo Android Auto fix (a result containing 00000001 means it worked):
+adb shell service call xrz_display_policy_service 34 s16 %PKG% i32 0
 
 echo.
 echo Done. Open "Eink Standby" on the device, tap EDIT LAYOUT to add widgets,

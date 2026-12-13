@@ -76,6 +76,7 @@ final class Refresher {
         }
 
         busy = true;
+        StandbyActivity.resetCovered();
         final int settleMs = Prefs.settleSeconds(c) * 1000;
         final PowerManager.WakeLock wl = pm.newWakeLock(WAKE_FLAGS, WAKE_TAG);
         wl.setReferenceCounted(false);
@@ -92,7 +93,12 @@ final class Refresher {
             try {
                 StandbyActivity.refreshNotificationsCurrent();
                 StandbyActivity.updateStampCurrent();
-                RefreshReceiver.sleepNow(c);
+                if (StandbyActivity.isCovered()) {
+                    // An alarm or call screen came up during the refresh: don't switch it off.
+                    Log.d(TAG, "refresh: another app's screen is showing - leaving the screen on");
+                } else {
+                    RefreshReceiver.sleepNow(c);
+                }
             } finally {
                 if (wl.isHeld()) wl.release();
                 busy = false;

@@ -82,8 +82,14 @@ final class Prefs {
     static boolean nudgeWidgets(Context c) { return sp(c).getBoolean("nudge", true); }
     static void setNudgeWidgets(Context c, boolean v) { sp(c).edit().putBoolean("nudge", v).apply(); }
 
-    static boolean showStamp(Context c) { return sp(c).getBoolean("show_stamp", true); }
+    static boolean showStamp(Context c) { return sp(c).getBoolean("show_stamp", false); }
     static void setShowStamp(Context c, boolean v) { sp(c).edit().putBoolean("show_stamp", v).apply(); }
+
+    // ---- notification font (NotifFont.SYSTEM / SANS / SERIF / MONO / CUSTOM) ----
+    static int notifFont(Context c) { return sp(c).getInt("notif_font", NotifFont.SYSTEM); }
+    static void setNotifFont(Context c, int v) { sp(c).edit().putInt("notif_font", v).apply(); }
+    static String notifFontName(Context c) { return sp(c).getString("notif_font_name", null); }
+    static void setNotifFontName(Context c, String v) { sp(c).edit().putString("notif_font_name", v).apply(); }
 
     // ---- quiet hours (minutes after midnight) ----
     static boolean quietOn(Context c) { return sp(c).getBoolean("quiet_on", false); }

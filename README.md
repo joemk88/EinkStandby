@@ -28,6 +28,8 @@ screen can refresh on its own without turning on the front light or showing the 
 - **Notifications on standby**, like the stock app: grouped per message, per sender or per app; only new
   ones since it went to sleep, or all of them; wakes the screen to show a new one. Calls, music, progress
   and silent notifications are left out. The notification panel can be moved and resized like a widget.
+  Pick its font (the phone's font, Roboto, serif, monospace or your own .ttf/.otf file); emoji always show
+  in colour, even with a custom system font.
 - Works with a PIN, pattern or password lock.
 
 ## Requirements
@@ -67,6 +69,9 @@ adb shell appops set io.github.joemk88.einkstandby SYSTEM_ALERT_WINDOW allow
 adb shell pm grant io.github.joemk88.einkstandby android.permission.WRITE_SECURE_SETTINGS
 adb shell appwidget grantbind --package io.github.joemk88.einkstandby
 adb shell cmd notification allow_listener io.github.joemk88.einkstandby/io.github.joemk88.einkstandby.NotifyService
+
+# Android Auto: stops Bigme's text-enhance halo on the car screen while standby is showing
+adb shell service call xrz_display_policy_service 34 s16 io.github.joemk88.einkstandby i32 0
 ```
 
 ## Updating
@@ -132,6 +137,9 @@ your own risk. Keep the backup of Bigme's standby app so you can always go back.
 App icon: **Owl** from [Lucide Lab](https://github.com/lucide-icons/lucide-lab) by Lucide Contributors,
 used under the [ISC License](LICENSES/lucide-lab-ISC.txt).
 
+In-app icons (settings, refresh, close, arrows...): [Material Icons](https://github.com/google/material-design-icons)
+by Google, used under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
 ## License
 
-The app's code is [MIT](LICENSE). The icon is ISC (see [Credits](#credits)).
+The app's code is [MIT](LICENSE). The app icon is ISC and the in-app icons are Apache 2.0 (see [Credits](#credits)).

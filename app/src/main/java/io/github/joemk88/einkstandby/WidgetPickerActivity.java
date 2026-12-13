@@ -135,7 +135,8 @@ public class WidgetPickerActivity extends Activity {
         t.setTextSize(17);
         t.setTextColor(Color.BLACK);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setText("\u25B8  " + title + "  (" + count + ")");
+        t.setText(title + "  (" + count + ")");
+        Icons.around(t, R.drawable.ic_collapsed, 0);
         row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         col.addView(row);
 
@@ -156,7 +157,7 @@ public class WidgetPickerActivity extends Activity {
                 filled[0] = true;
             }
             box.setVisibility(open ? View.VISIBLE : View.GONE);
-            t.setText((open ? "\u25BE  " : "\u25B8  ") + title + "  (" + count + ")");
+            Icons.around(t, open ? R.drawable.ic_expand : R.drawable.ic_collapsed, 0);
         });
     }
 

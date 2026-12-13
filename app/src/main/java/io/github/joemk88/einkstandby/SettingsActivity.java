@@ -44,6 +44,7 @@ public class SettingsActivity extends WidgetFlowActivity {
     private static final int REQ_PICTURES = 201;
     private static final int REQ_LINK = 202;
     private static final int REQ_FOLDER = 203;
+    private static final int REQ_FONT = 204;
 
     private static final int ID_WHITE = 2000, ID_BLACK = 2001, ID_OTHER = 2002;
 
@@ -51,6 +52,12 @@ public class SettingsActivity extends WidgetFlowActivity {
     private LinearLayout permBox;
     private boolean permOpen;
     private LinearLayout widgetBox;
+    private RadioGroup fontGroup;
+    private LinearLayout fontFileRow;
+    private TextView fontFileName;
+    private boolean suppressFontEvents;
+    /** Live widget previews in the widget list, so the settings button can tap them. */
+    private final java.util.Map<Integer, AppWidgetHostView> previews = new java.util.HashMap<>();
     private LinearLayout pictureBox;
     private LinearLayout transparentBox;
     private LinearLayout thumbs;
@@ -87,7 +94,8 @@ public class SettingsActivity extends WidgetFlowActivity {
         final LinearLayout notifBox = buildNotifSettings();
         notifBox.setVisibility(View.GONE);
         final TextView notifHeader = new TextView(this);
-        notifHeader.setText("Notification settings  \u25B8");
+        notifHeader.setText("Notification settings");
+        Icons.around(notifHeader, 0, R.drawable.ic_collapsed);
         notifHeader.setTextSize(18);
         notifHeader.setTypeface(Typeface.DEFAULT_BOLD);
         notifHeader.setTextColor(Color.BLACK);
@@ -95,7 +103,7 @@ public class SettingsActivity extends WidgetFlowActivity {
         notifHeader.setOnClickListener(v -> {
             boolean open = notifBox.getVisibility() != View.VISIBLE;
             notifBox.setVisibility(open ? View.VISIBLE : View.GONE);
-            notifHeader.setText("Notification settings  " + (open ? "\u25BE" : "\u25B8"));
+            Icons.around(notifHeader, 0, open ? R.drawable.ic_expand : R.drawable.ic_collapsed);
         });
         col.addView(notifHeader);
         col.addView(notifBox);
@@ -294,6 +302,7 @@ public class SettingsActivity extends WidgetFlowActivity {
         grouping.check(5000 + Prefs.notifGroup(this));
         grouping.setOnCheckedChangeListener((g, checked) -> Prefs.setNotifGroup(this, checked - 5000));
         box.addView(grouping);
+        buildFontChoice(box);
         box.addView(switchRow("Wake the screen to show a new notification", Prefs.notifWake(this),
                 v -> Prefs.setNotifWake(this, v)));
         box.addView(switchRow("Show message text (off = app and sender only)", Prefs.notifShowText(this),
@@ -305,6 +314,117 @@ public class SettingsActivity extends WidgetFlowActivity {
                 + "Move and resize the notification panel with EDIT LAYOUT.");
         box.addView(nn);
         return box;
+    }
+
+    /** Font for the notification cards: the phone's font, a built-in one, or a font file. */
+    private void buildFontChoice(LinearLayout box) {
+        TextView fl = new TextView(this);
+        fl.setText("Font");
+        fl.setTextSize(15);
+        fl.setTypeface(Typeface.DEFAULT_BOLD);
+        fl.setPadding(0, dp(10), 0, 0);
+        box.addView(fl);
+        fontGroup = new RadioGroup(this);
+        fontGroup.addView(radio(6000 + NotifFont.SYSTEM, "Phone's font"));
+        fontGroup.addView(radio(6000 + NotifFont.SANS, "Roboto"));
+        fontGroup.addView(radio(6000 + NotifFont.SERIF, "Serif"));
+        fontGroup.addView(radio(6000 + NotifFont.MONO, "Monospace"));
+        fontGroup.addView(radio(6000 + NotifFont.CUSTOM, "Font file (.ttf or .otf)"));
+        fontGroup.check(6000 + Prefs.notifFont(this));
+        fontGroup.setOnCheckedChangeListener((g, checked) -> {
+            if (suppressFontEvents) return;
+            int choice = checked - 6000;
+            if (choice == NotifFont.CUSTOM && !NotifFont.customFile(this).isFile()) {
+                pickFont(); // becomes the choice once a font file has been picked
+            } else {
+                Prefs.setNotifFont(this, choice);
+            }
+            syncFontRow();
+        });
+        box.addView(fontGroup);
+
+        fontFileRow = new LinearLayout(this);
+        fontFileRow.setOrientation(LinearLayout.HORIZONTAL);
+        fontFileRow.setGravity(Gravity.CENTER_VERTICAL);
+        fontFileRow.setPadding(dp(32), 0, 0, 0);
+        fontFileName = new TextView(this);
+        fontFileName.setTextSize(14);
+        fontFileRow.addView(fontFileName, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button change = new Button(this);
+        change.setText("Choose file…");
+        change.setAllCaps(false);
+        change.setOnClickListener(v -> pickFont());
+        fontFileRow.addView(change);
+        box.addView(fontFileRow);
+
+        TextView fh = new TextView(this);
+        fh.setText("Emoji always use the phone's colour emoji font, so they show even with a custom system font.");
+        fh.setTextSize(13);
+        fh.setTextColor(Color.DKGRAY);
+        box.addView(fh);
+        syncFontRow();
+    }
+
+    private void syncFontRow() {
+        boolean custom = Prefs.notifFont(this) == NotifFont.CUSTOM;
+        fontFileRow.setVisibility(custom ? View.VISIBLE : View.GONE);
+        String name = Prefs.notifFontName(this);
+        fontFileName.setText(name != null ? name : "No file chosen");
+    }
+
+    private void pickFont() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*");
+        try {
+            startActivityForResult(i, REQ_FONT);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "No file picker available.", Toast.LENGTH_LONG).show();
+            showSavedFontChoice();
+        }
+    }
+
+    /** Puts the radio buttons back on the saved choice (e.g. after the file picker was cancelled). */
+    private void showSavedFontChoice() {
+        suppressFontEvents = true;
+        fontGroup.check(6000 + Prefs.notifFont(this));
+        suppressFontEvents = false;
+        syncFontRow();
+    }
+
+    /** Copies a picked font file into the app (the original may move) and checks it is usable. */
+    private void importFont(Uri uri) {
+        java.io.File tmp = new java.io.File(getFilesDir(), "notif_font.tmp");
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+             java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        } catch (Exception e) {
+            Log.e(TAG, "could not copy font " + uri, e);
+            tmp.delete();
+            Toast.makeText(this, "Couldn't read that file.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (NotifFont.load(tmp) == null) {
+            tmp.delete();
+            Toast.makeText(this, "That file isn't a font Android can use. Pick a .ttf or .otf file.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!tmp.renameTo(NotifFont.customFile(this))) {
+            tmp.delete();
+            Toast.makeText(this, "Couldn't save the font.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String name = null;
+        try (android.database.Cursor cur = getContentResolver().query(uri,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cur != null && cur.moveToFirst()) name = cur.getString(0);
+        } catch (Exception ignored) {}
+        Prefs.setNotifFontName(this, name != null ? name : "Font file");
+        Prefs.setNotifFont(this, NotifFont.CUSTOM);
+        Toast.makeText(this, "Notification font set.", Toast.LENGTH_SHORT).show();
     }
 
     private void updateModePanels() {
@@ -472,6 +592,11 @@ public class SettingsActivity extends WidgetFlowActivity {
 
     @Override
     protected void onOtherResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_FONT) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) importFont(data.getData());
+            showSavedFontChoice();
+            return;
+        }
         if (resultCode != RESULT_OK || data == null) return;
         if (requestCode == REQ_FOLDER) {
             Uri tree = data.getData();
@@ -542,8 +667,9 @@ public class SettingsActivity extends WidgetFlowActivity {
         boolean allOk = overlay && screenOff && exact && notifOk;
         if (!allOk) permOpen = true;
 
-        permHeader.setText((allOk ? "\u2713 Permissions: all granted" : "\u26A0 Permissions need attention")
-                + (permOpen ? "  \u25BE" : "  \u25B8"));
+        permHeader.setText(allOk ? "Permissions: all granted" : "Permissions need attention");
+        Icons.around(permHeader, allOk ? R.drawable.ic_check : R.drawable.ic_warning,
+                permOpen ? R.drawable.ic_expand : R.drawable.ic_collapsed);
         permHeader.setTextColor(allOk ? Color.DKGRAY : Color.BLACK);
         permHeader.setTypeface(allOk ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
         permBox.setVisibility(permOpen ? View.VISIBLE : View.GONE);
@@ -597,7 +723,8 @@ public class SettingsActivity extends WidgetFlowActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(this);
-        t.setText((ok ? "✓  " : "✗  ") + label);
+        t.setText(label);
+        Icons.around(t, ok ? R.drawable.ic_check : R.drawable.ic_close, 0);
         t.setTextSize(15);
         row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (!ok && fix != null) {
@@ -614,6 +741,7 @@ public class SettingsActivity extends WidgetFlowActivity {
 
     private void refreshWidgetList() {
         widgetBox.removeAllViews();
+        previews.clear();
         WidgetLayout.ensureRects(this);
         List<Integer> ids = Prefs.widgetIds(this);
         if (ids.isEmpty()) {
@@ -647,14 +775,14 @@ public class SettingsActivity extends WidgetFlowActivity {
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            if (info != null && info.configure != null) {
-                row.addView(smallButton("⚙", v -> launchConfigure(id, REQ_RECONFIG)));
+            if (info != null) {
+                row.addView(iconButton(R.drawable.ic_settings, "Widget settings", v -> openWidgetSettings(id)));
             }
-            row.addView(smallButton("⟳", v -> {
+            row.addView(iconButton(R.drawable.ic_refresh, "Ask the widget to redraw", v -> {
                 WidgetUpdater.requestUpdate(this, id);
                 widgetBox.postDelayed(this::refreshWidgetList, 1500);
             }));
-            row.addView(smallButton("✕", v -> new AlertDialog.Builder(this)
+            row.addView(iconButton(R.drawable.ic_close, "Remove widget", v -> new AlertDialog.Builder(this)
                     .setMessage("Remove this widget?")
                     .setPositiveButton("Remove", (d, w) -> removeWidget(id))
                     .setNegativeButton("Cancel", null)
@@ -680,6 +808,7 @@ public class SettingsActivity extends WidgetFlowActivity {
         outer.setBackground(g);
         try {
             AppWidgetHostView v = host.createView(this, id, info);
+            previews.put(id, v);
             WidgetLayout.applySize(v, wDp, hDp);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(wDp), dp(hDp));
             v.setPivotX(0);
@@ -689,7 +818,7 @@ public class SettingsActivity extends WidgetFlowActivity {
             outer.addView(v, lp);
             if (!EinkWidgetHost.hasContent(v)) {
                 TextView warn = new TextView(this);
-                warn.setText("No content from this app yet.\nTap ⚙ to set the widget up, or ⟳ to ask it to draw.");
+                warn.setText("No content from this app yet.\nTap its settings button to set it up, or refresh to ask it to draw.");
                 warn.setTextColor(Color.BLACK);
                 warn.setBackgroundColor(0xFFEEEEEE);
                 warn.setPadding(dp(8), dp(8), dp(8), dp(8));
@@ -765,14 +894,15 @@ public class SettingsActivity extends WidgetFlowActivity {
                 minutes / 60, minutes % 60, android.text.format.DateFormat.is24HourFormat(this)).show();
     }
 
-    private Button smallButton(String text, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setOnClickListener(l);
+    private View iconButton(int res, String description, View.OnClickListener l) {
+        View b = Icons.button(this, res, description, l);
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT));
         return b;
+    }
+
+    @Override
+    protected AppWidgetHostView hostViewFor(int id) {
+        return previews.get(id);
     }
 
     private void startSafely(Intent i) {

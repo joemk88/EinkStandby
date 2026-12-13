@@ -21,6 +21,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -39,7 +40,7 @@ public class LayoutEditorActivity extends WidgetFlowActivity {
     private ImageView bg;
     private FrameLayout canvas;
     private LinearLayout toolbar;
-    private Button showBar;
+    private ImageButton showBar;
     private TextView selLabel;
     private EditFrame selected;
     private int selectedId = -1;
@@ -95,15 +96,13 @@ public class LayoutEditorActivity extends WidgetFlowActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         hs.addView(row);
         row.addView(barButton("+ Widget", v -> pickWidget()));
-        row.addView(barButton("⚙", v -> {
+        row.addView(Icons.button(this, R.drawable.ic_settings, "Widget settings", v -> {
             if (selected == null) { hint(); return; }
             if (selected.id == NOTIF_ID) {
                 Toast.makeText(this, "Notification options are in the app's settings.", Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (!launchConfigure(selected.id, REQ_RECONFIG)) {
-                Toast.makeText(this, "This widget has no settings.", Toast.LENGTH_SHORT).show();
-            }
+            openWidgetSettings(selected.id);
         }));
         row.addView(barButton("Full width", v -> {
             if (selected == null) { hint(); return; }
@@ -145,8 +144,8 @@ public class LayoutEditorActivity extends WidgetFlowActivity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        final TextView left = arrow("\u2039");
-        final TextView right = arrow("\u203A");
+        final ImageView left = arrow(R.drawable.ic_chevron_left, "Scroll left");
+        final ImageView right = arrow(R.drawable.ic_chevron_right, "Scroll right");
         left.setOnClickListener(v -> hs.smoothScrollBy(-hs.getWidth() * 2 / 3, 0));
         right.setOnClickListener(v -> hs.smoothScrollBy(hs.getWidth() * 2 / 3, 0));
         bar.addView(left);
@@ -176,13 +175,11 @@ public class LayoutEditorActivity extends WidgetFlowActivity {
         root.addView(toolbar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
 
-        showBar = new Button(this);
-        showBar.setText("☰");
-        showBar.setVisibility(View.GONE);
-        showBar.setOnClickListener(v -> {
+        showBar = Icons.button(this, R.drawable.ic_menu, "Show toolbar", v -> {
             toolbar.setVisibility(View.VISIBLE);
             showBar.setVisibility(View.GONE);
         });
+        showBar.setVisibility(View.GONE);
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM | Gravity.END);
         sl.setMargins(0, 0, dp(12), dp(12));
         root.addView(showBar, sl);
@@ -274,15 +271,22 @@ public class LayoutEditorActivity extends WidgetFlowActivity {
         }
     }
 
-    private TextView arrow(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(30);
-        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        t.setTextColor(Color.BLACK);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(6), 0, dp(6), dp(4));
-        return t;
+    private ImageView arrow(int res, String description) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(res);
+        v.setContentDescription(description);
+        v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(44)));
+        return v;
+    }
+
+    @Override
+    protected AppWidgetHostView hostViewFor(int id) {
+        for (int i = 0; i < canvas.getChildCount(); i++) {
+            View v = canvas.getChildAt(i);
+            if (v instanceof EditFrame && ((EditFrame) v).id == id) return ((EditFrame) v).hv;
+        }
+        return null;
     }
 
     private Button barButton(String text, View.OnClickListener l) {

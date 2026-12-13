@@ -71,13 +71,21 @@ class NotifPanel extends LinearLayout {
         for (int i = 0; i < shown && i < items.size(); i++) addView(card(items.get(i), level));
         int hidden = items.size() - shown;
         if (hidden > 0) {
-            TextView more = new TextView(getContext());
-            more.setText("+" + hidden + " more");
+            TextView more = text("+" + hidden + " more", false);
             more.setTextColor(Color.DKGRAY);
             more.setTextSize(13);
             more.setGravity(Gravity.CENTER_HORIZONTAL);
             addView(more);
         }
+    }
+
+    /** A text view in the chosen notification font, with emoji drawn by the emoji font. */
+    private TextView text(CharSequence s, boolean bold) {
+        TextView t = new TextView(getContext());
+        Typeface tf = NotifFont.typeface(getContext(), bold);
+        t.setTypeface(tf);
+        t.setText(NotifFont.withEmoji(s, tf));
+        return t;
     }
 
     private List<NotifyService.Item> samples() {
@@ -137,15 +145,13 @@ class NotifPanel extends LinearLayout {
             sb.append(title);
             sb.setSpan(new StyleSpan(Typeface.BOLD), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (!TextUtils.isEmpty(it.text)) sb.append("  ").append(it.text.replace('\n', ' '));
-            TextView line = new TextView(c);
-            line.setText(sb);
+            TextView line = text(sb, false);
             line.setTextColor(Color.BLACK);
             line.setTextSize(14);
             line.setSingleLine(true);
             line.setEllipsize(TextUtils.TruncateAt.END);
             card.addView(line, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
-            TextView t = new TextView(c);
-            t.setText(time + count);
+            TextView t = text(time + count, false);
             t.setTextColor(Color.DKGRAY);
             t.setTextSize(12);
             t.setPadding(Math.round(6 * d), 0, 0, 0);
@@ -155,26 +161,22 @@ class NotifPanel extends LinearLayout {
 
         LinearLayout textCol = new LinearLayout(c);
         textCol.setOrientation(VERTICAL);
-        TextView head = new TextView(c);
-        head.setText(it.app + "  ·  " + time + count);
+        TextView head = text(it.app + "  ·  " + time + count, false);
         head.setTextColor(Color.DKGRAY);
         head.setTextSize(13);
         head.setSingleLine(true);
         head.setEllipsize(TextUtils.TruncateAt.END);
         textCol.addView(head);
         if (!TextUtils.isEmpty(it.title)) {
-            TextView title = new TextView(c);
-            title.setText(it.title);
+            TextView title = text(it.title, true);
             title.setTextColor(Color.BLACK);
             title.setTextSize(level == SHORT ? 15 : 16);
-            title.setTypeface(Typeface.DEFAULT_BOLD);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
             textCol.addView(title);
         }
         if (!TextUtils.isEmpty(it.text)) {
-            TextView text = new TextView(c);
-            text.setText(it.text);
+            TextView text = text(it.text, false);
             text.setTextColor(Color.BLACK);
             text.setTextSize(14);
             text.setMaxLines(level == SHORT ? 1 : 2);

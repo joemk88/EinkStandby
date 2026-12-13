@@ -65,8 +65,17 @@ public class NotifyService extends NotificationListenerService {
         if (!Prefs.isShowing(c) || !Prefs.notifEnabled(c)) return;
         if (!qualifies(c, sbn, rankingMap)) return;
         Log.d(TAG, "notification while in standby: " + sbn.getPackageName());
-        if (Prefs.notifWake(c) && Prefs.mode(c) != Prefs.MODE_TRANSPARENT) {
-            main.post(() -> Refresher.wakeAndRefresh(c, "notification", null));
+        Notification n = sbn.getNotification();
+        if (n.fullScreenIntent != null || Notification.CATEGORY_ALARM.equals(n.category)) {
+            // Alarms (and anything else with a full-screen alert) wake the phone themselves. If we
+            // woke it first, Bigme would treat the wake as our quiet "wake-up only" one: touch stays
+            // off and the alarm's buttons can't be pressed until the phone is unlocked.
+            Log.d(TAG, "full-screen alert - leaving the wake to it");
+            main.post(StandbyActivity::refreshNotificationsCurrent);
+        } else if (Prefs.notifWake(c) && Prefs.mode(c) != Prefs.MODE_TRANSPARENT) {
+            // A short pause (Bigme's standby does the same), so a wake by something else
+            // (alarm, call) comes first; Refresher then sees the screen on and stands aside.
+            main.postDelayed(() -> Refresher.wakeAndRefresh(c, "notification", null), 1000);
         } else {
             main.post(StandbyActivity::refreshNotificationsCurrent);
         }

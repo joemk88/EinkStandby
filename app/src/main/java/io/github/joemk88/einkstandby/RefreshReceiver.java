@@ -56,6 +56,18 @@ public class RefreshReceiver extends BroadcastReceiver {
             Log.d(TAG, "nothing to refresh");
             return;
         }
+        // Step aside for alarm clocks. Alarms go off on the minute, exactly when timed refreshes
+        // happen; if both wake the phone together, the alarm's wake becomes our quiet "wake-up
+        // only" wake (touch stays off, and we would switch the screen off under the alarm).
+        AlarmManager.AlarmClockInfo alarmClock = am.getNextAlarmClock();
+        if (alarmClock != null) {
+            long at = alarmClock.getTriggerTime();
+            if (t > at - 10_000L && t < at + 30_000L) {
+                Log.d(TAG, "alarm clock at " + DateFormat.getTimeInstance().format(new Date(at))
+                        + " - refresh moved after it");
+                t = at + 30_000L;
+            }
+        }
         long quietEnd = QuietHours.endIfQuiet(c, t);
         if (quietEnd > 0) {
             Log.d(TAG, "quiet hours - holding refreshes until "

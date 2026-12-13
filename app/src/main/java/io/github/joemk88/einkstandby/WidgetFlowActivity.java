@@ -2,6 +2,7 @@ package io.github.joemk88.einkstandby;
 
 import android.app.Activity;
 import android.appwidget.AppWidgetHost;
+import android.appwidget.AppWidgetHostView;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.ActivityNotFoundException;
@@ -9,6 +10,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.os.Process;
 import android.os.UserHandle;
 import android.util.Log;
@@ -27,6 +29,11 @@ abstract class WidgetFlowActivity extends Activity {
     protected AppWidgetHost host;
     protected AppWidgetManager awm;
     protected int pendingId = -1;
+    /** Widget whose settings were opened from the settings button, and when. */
+    private int reconfigId = -1;
+    private long reconfigAt;
+    /** A settings screen that closes faster than this showed nothing: tap the widget instead. */
+    private static final long CLOSED_AT_ONCE_MS = 1000;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +54,34 @@ abstract class WidgetFlowActivity extends Activity {
 
     /** Results this class does not handle. */
     protected void onOtherResult(int requestCode, int resultCode, Intent data) {}
+
+    /** The live widget view on this screen for a widget id, or null. Used to tap it from code. */
+    protected AppWidgetHostView hostViewFor(int id) {
+        return null;
+    }
+
+    /**
+     * The settings button. Opens the widget app's own settings screen when it has one; otherwise
+     * (or if that screen closes straight away without showing anything) it taps the widget, which
+     * is how widgets like KWGT open their editor.
+     */
+    protected void openWidgetSettings(int id) {
+        reconfigId = id;
+        reconfigAt = SystemClock.uptimeMillis();
+        if (launchConfigure(id, REQ_RECONFIG, true)) return;
+        reconfigId = -1;
+        tapWidget(id);
+    }
+
+    private void tapWidget(int id) {
+        AppWidgetHostView v = hostViewFor(id);
+        if (v != null && WidgetTap.tap(v)) {
+            Log.d(TAG, "settings for widget " + id + ": tapped the widget");
+            return;
+        }
+        Toast.makeText(this, "This widget has no settings here. Change it in its own app.",
+                Toast.LENGTH_LONG).show();
+    }
 
     protected void pickWidget() {
         startActivityForResult(new Intent(this, WidgetPickerActivity.class), REQ_PICK);
@@ -90,6 +125,11 @@ abstract class WidgetFlowActivity extends Activity {
      * the reliable route on this ROM), then the system IntentSender route.
      */
     protected boolean launchConfigure(int id, int requestCode) {
+        return launchConfigure(id, requestCode, false);
+    }
+
+    /** quiet = there is a fallback, so no error message if it can't be opened. */
+    protected boolean launchConfigure(int id, int requestCode, boolean quiet) {
         AppWidgetProviderInfo info = awm.getAppWidgetInfo(id);
         if (info == null || info.configure == null) return false;
         String what = info.configure.flattenToShortString();
@@ -112,7 +152,7 @@ abstract class WidgetFlowActivity extends Activity {
             return true;
         } catch (Exception e) {
             Log.e(TAG, "configure failed for " + what, e);
-            Toast.makeText(this, "Couldn't open widget settings: " + e.getClass().getSimpleName(),
+            if (!quiet) Toast.makeText(this, "Couldn't open widget settings: " + e.getClass().getSimpleName(),
                     Toast.LENGTH_LONG).show();
             return false;
         }
@@ -150,6 +190,11 @@ abstract class WidgetFlowActivity extends Activity {
                 }
                 return;
             case REQ_RECONFIG:
+                if (reconfigId != -1 && SystemClock.uptimeMillis() - reconfigAt < CLOSED_AT_ONCE_MS) {
+                    Log.d(TAG, "settings screen for widget " + reconfigId + " closed at once");
+                    tapWidget(reconfigId);
+                }
+                reconfigId = -1;
                 WidgetUpdater.requestAll(this);
                 onWidgetsChanged();
                 return;
@@ -167,7 +212,7 @@ abstract class WidgetFlowActivity extends Activity {
                 // Some apps report "cancelled" even though setup worked; keep the widget if bound.
                 if (resultCode == RESULT_OK || awm.getAppWidgetInfo(pendingId) != null) {
                     if (resultCode != RESULT_OK) {
-                        Toast.makeText(this, "Widget added. If it looks empty, tap ⚙ to set it up.",
+                        Toast.makeText(this, "Widget added. If it looks empty, tap its settings button to set it up.",
                                 Toast.LENGTH_LONG).show();
                     }
                     addWidget(pendingId);

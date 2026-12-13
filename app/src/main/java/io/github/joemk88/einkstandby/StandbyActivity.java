@@ -62,6 +62,18 @@ public class StandbyActivity extends Activity {
         }
     }
 
+    /** True while another app's screen (alarm, call) is on top of standby with the screen on. */
+    private static volatile boolean covered;
+
+    static boolean isCovered() {
+        return covered;
+    }
+
+    /** Start of a refresh: only something that comes up during this refresh counts. */
+    static void resetCovered() {
+        covered = false;
+    }
+
     static boolean isAlive() {
         StandbyActivity a = current.get();
         return a != null && !a.isFinishing() && !a.isDestroyed();
@@ -151,6 +163,20 @@ public class StandbyActivity extends Activity {
             Log.e(TAG, "startListening failed", e);
         }
         rebuild();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        covered = false;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Paused while the screen is on and we're not closing: something came up over us.
+        android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+        if (!isFinishing() && pm != null && pm.isInteractive()) covered = true;
     }
 
     @Override

@@ -16,4 +16,9 @@ adb install -r "%APK%"
 rem Permissions added in later versions (harmless if already granted)
 adb shell cmd notification allow_listener %PKG%/%PKG%.NotifyService
 adb shell pm grant %PKG% android.permission.WRITE_SECURE_SETTINGS
+rem Android Auto fix (github.com/joemk88/hibreak-android-auto-fix): Bigme's text-enhance
+rem shader follows whichever app is in front. While the phone sleeps during Android Auto that
+rem is Eink Standby, so the car screen would get halos. 0 = no text enhance for this app.
+echo Android Auto fix (a result containing 00000001 means it worked):
+adb shell service call xrz_display_policy_service 34 s16 %PKG% i32 0
 pause
