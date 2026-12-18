@@ -43,10 +43,16 @@ screen can refresh on its own without turning on the front light or showing the 
 
 1. On the Bigme device, turn on **Developer options → USB debugging**, connect it to your PC and allow
    debugging when asked. `adb devices` should list it as `device`.
-2. From the [latest release](https://github.com/joemk88/EinkStandby/releases/latest), download
-   `EinkStandby-v1.0.apk` and the four `.bat` scripts into one folder.
-3. Double-click **`install-eink-standby.bat`**. It:
-   1. backs up Bigme's standby app to `%USERPROFILE%\standby.apk` (so you can go back later),
+2. From the [latest release](https://github.com/joemk88/EinkStandby/releases/latest), download the zip
+   for your computer (`…-Windows.zip`, or `…-Linux-Mac.zip`) and extract it. It holds the app and the
+   install, update, backup and restore scripts.
+3. Run the installer from the extracted folder:
+   - **Windows:** double-click **`install-eink-standby.bat`**.
+   - **Linux / macOS:** in that folder, run `bash install-eink-standby.sh` (needs `adb`, e.g.
+     `sudo apt install adb` or `brew install android-platform-tools`).
+
+   It:
+   1. backs up Bigme's standby app to `standby.apk` in your home folder (so you can go back later),
    2. removes Bigme's standby app. It may print `Failure [DELETE_FAILED_INTERNAL_ERROR]`; that's normal,
       it is still removed,
    3. installs Eink Standby,
@@ -57,8 +63,8 @@ screen can refresh on its own without turning on the front light or showing the 
 
 ```sh
 # back up the stock standby app
-adb shell "cp \"$(pm path com.xrz.standby | head -n1 | cut -d: -f2)\" /sdcard/standby_backup.apk"
-adb pull /sdcard/standby_backup.apk standby.apk
+adb shell pm path com.xrz.standby          # prints package:/data/app/.../base.apk
+adb pull /data/app/.../base.apk standby.apk  # the path it printed, without "package:"
 
 # replace it
 adb uninstall com.xrz.standby
@@ -76,12 +82,13 @@ adb shell service call xrz_display_policy_service 34 s16 io.github.joemk88.einks
 
 ## Updating
 
-Download the new APK next to the scripts and run **`update-eink-standby.bat`**. Your widgets, layout and
+Download the zip for your computer from the new release, extract it and run **`update-eink-standby.bat`** (Windows) or
+`bash update-eink-standby.sh` (Linux / macOS). Your widgets, layout and
 settings are kept.
 
 ## Going back to Bigme's standby
 
-Run **`restore-stock-standby.bat`**. It removes Eink Standby and reinstalls the backup from step 3.
+Run **`restore-stock-standby.bat`** (Windows) or `bash restore-stock-standby.sh` (Linux / macOS). It removes Eink Standby and reinstalls the backup from step 3.
 
 If you used an early test version that was set up as a device admin, Android won't uninstall it until
 that is removed: open Eink Standby, expand **Permissions**, tap **Remove device admin**, then run the

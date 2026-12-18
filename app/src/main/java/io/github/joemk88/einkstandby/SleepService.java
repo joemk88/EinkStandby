@@ -44,6 +44,14 @@ public class SleepService extends AccessibilityService {
         return s != null && s.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
     }
 
+    /** Closes Android's notification shade if it is open (it would stay above the standby screen). */
+    static void closeNotificationShade() {
+        SleepService s = instance;
+        if (s != null && android.os.Build.VERSION.SDK_INT >= 31) {
+            s.performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
+        }
+    }
+
     static ComponentName component(Context c) {
         return new ComponentName(c, SleepService.class);
     }

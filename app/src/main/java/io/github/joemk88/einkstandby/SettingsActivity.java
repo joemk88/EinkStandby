@@ -230,6 +230,17 @@ public class SettingsActivity extends WidgetFlowActivity {
         preview.setOnClickListener(v -> StandbyActivity.launch(this, true));
         col.addView(preview);
 
+        // Version, and a link to the releases page to check for a newer one.
+        TextView ver = new TextView(this);
+        ver.setText("Eink Standby v" + versionName() + "  ·  check for updates");
+        ver.setTextSize(13);
+        ver.setTextColor(Color.DKGRAY);
+        ver.setGravity(Gravity.CENTER);
+        ver.setPadding(0, dp(24), 0, dp(16));
+        ver.setOnClickListener(v -> startSafely(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://github.com/joemk88/EinkStandby/releases"))));
+        col.addView(ver);
+
         setContentView(scroll);
         setupHeaderButton();
         updateModePanels();
@@ -258,6 +269,7 @@ public class SettingsActivity extends WidgetFlowActivity {
         lp.rightMargin = dp(12);
         ab.setDisplayShowCustomEnabled(true);
         ab.setCustomView(edit, lp);
+        ab.setSubtitle("v" + versionName());
     }
 
     @Override
@@ -903,6 +915,14 @@ public class SettingsActivity extends WidgetFlowActivity {
     @Override
     protected AppWidgetHostView hostViewFor(int id) {
         return previews.get(id);
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
     }
 
     private void startSafely(Intent i) {

@@ -131,12 +131,16 @@ public class StandbyActivity extends Activity {
         root.setOnClickListener(v -> { if (preview) finish(); });
 
         setContentView(root);
-        getWindow().setDecorFitsSystemWindows(false);
-        WindowInsetsController ic = getWindow().getInsetsController();
-        if (ic != null) {
-            ic.hide(WindowInsets.Type.systemBars());
-            ic.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        }
+        // If Android shows the status bar for a moment (e.g. around the lock screen), its strip
+        // must be see-through: the theme's light bar colour would freeze on e-ink as a white strip.
+        android.view.Window w = getWindow();
+        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        w.setStatusBarColor(Color.TRANSPARENT);
+        w.setNavigationBarColor(Color.TRANSPARENT);
+        w.setStatusBarContrastEnforced(false);
+        w.setNavigationBarContrastEnforced(false);
+        w.setDecorFitsSystemWindows(false);
+        hideBars();
         applyIntent(getIntent());
     }
 
@@ -169,6 +173,31 @@ public class StandbyActivity extends Activity {
     protected void onResume() {
         super.onResume();
         covered = false;
+        hideBars();
+        // No focus shortly after showing = a system panel (control centre) is still on top.
+        if (!preview) {
+            root.postDelayed(() -> {
+                if (!isFinishing() && !hasWindowFocus()) {
+                    Log.d(TAG, "standby has no focus - closing the pull-down panel");
+                    Panels.closeAll(this);
+                }
+            }, 300);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideBars(); // the system can bring the bars back when focus returns
+    }
+
+    /** Status and navigation bars off. */
+    private void hideBars() {
+        WindowInsetsController ic = getWindow().getInsetsController();
+        if (ic != null) {
+            ic.hide(WindowInsets.Type.systemBars());
+            ic.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        }
     }
 
     @Override

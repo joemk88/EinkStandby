@@ -1,24 +1,36 @@
-## What's new in v1.2
+## What's new in v1.2.1
 
-- **Emoji in notifications:** emoji now show in colour even with a custom system font (they used to appear as striped boxes).
-- **Notification font:** choose the phone's font, Roboto, serif, monospace or your own `.ttf`/`.otf` file under *Notification settings → Font*.
-- **Alarms:** an alarm going off while the standby screen is up can be snoozed or dismissed straight away, without unlocking first.
-- **Widget settings button works for every widget:** widgets without a settings screen of their own (like KWGT) now open the same way as when you tap them.
-- **Icons:** the app's buttons and arrows no longer turn into striped boxes with a custom system font.
-- **Android Auto:** the install and update scripts now switch off Bigme's text-enhance effect for Eink Standby, so the car screen doesn't get halos while the phone sleeps (from [hibreak-android-auto-fix](https://github.com/joemk88/hibreak-android-auto-fix)).
-- "Show last refresh time" is now off by default.
+* Control centre fix: if Bigme's control centre was open when the phone went to sleep, it stayed on screen instead of the standby screen. It now closes first.
+* No more white strip at the top: the status bar area could sometimes show as a white strip over the standby screen.
+* Version shown in the app: under the title, and at the bottom of the settings with a link to check for updates.
+* Linux and Mac support: install, update and restore scripts for Linux and Mac, alongside the Windows ones.
+* One download: everything you need now comes in a single zip for your computer.
+
+## Which file do I need?
+
+* Windows: `EinkStandby-v1.2.1-Windows.zip`
+* Linux / Mac: `EinkStandby-v1.2.1-Linux-Mac.zip`
+* `EinkStandby-v1.2.1.apk` on its own is only needed if you install with your own ADB commands.
+
+(Ignore the "Source code" files. GitHub adds those automatically.)
 
 ## First-time install
 
-1. Install [ADB (platform-tools)](https://developer.android.com/tools/releases/platform-tools) on a Windows PC and turn on USB debugging on the device.
-2. Download `EinkStandby-v1.2.apk` and the four `.bat` files below into one folder (or into the platform-tools folder if adb isn't on your PATH).
-3. Run `install-eink-standby.bat`. It backs up Bigme's standby app first; `restore-stock-standby.bat` puts it back.
+1. Install [ADB (platform-tools)](https://developer.android.com/tools/releases/platform-tools) on your computer and turn on USB debugging on the device. On Linux you can use `sudo apt install adb`, on Mac `brew install android-platform-tools`.
+2. Download the zip for your computer and extract it. On Windows, if adb isn't on your PATH, put the extracted files in the platform-tools folder.
+3. Run the installer from the extracted folder:
+   * Windows: double-click `install-eink-standby.bat`
+   * Linux / Mac: run `bash install-eink-standby.sh`
+
+   It backs up Bigme's standby screensaver app first and uninstalls it. Run `restore-stock-standby.bat` (Windows) or `bash restore-stock-standby.sh` (Linux / Mac) to revert back to the original Bigme standby screensaver app.
 
 ## Updating from a previous version
 
-1. Download `EinkStandby-v1.2.apk` and `update-eink-standby.bat` into the same folder as before, and delete the old APK (or drag the new APK onto the script).
-2. Connect the device with USB debugging on and run `update-eink-standby.bat`.
+1. Download the zip for your computer and extract it.
+2. Connect the device with USB debugging on and run the update script:
+   * Windows: double-click `update-eink-standby.bat`
+   * Linux / Mac: run `bash update-eink-standby.sh`
 
 Your settings, widgets and layout are kept, so there's no need to run the installer again.
 
-Full instructions are in the [README](https://github.com/joemk88/EinkStandby#install). Tested on HiBreak Pro (Android 14).
+Full instructions are in the [README](https://github.com/joemk88/EinkStandby#install). Tested on HiBreak Pro B/W (Android 14). Not yet supported on the HiBreak Dual or B7 Pro.

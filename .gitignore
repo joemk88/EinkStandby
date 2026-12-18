@@ -16,3 +16,6 @@ local.properties
 keystore.properties
 /app/release/
 *.apk
+
+# Release downloads made from the signed APK (attached to GitHub releases, not committed)
+/release/

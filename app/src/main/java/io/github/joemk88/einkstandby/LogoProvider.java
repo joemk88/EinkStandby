@@ -52,6 +52,8 @@ public class LogoProvider extends ContentProvider {
                     if (Prefs.picIntervalMin(ctx) == 0) Pictures.advance(ctx);
                     else Pictures.maybeAdvanceForTime(ctx);
                 }
+                // Close the control centre / notification panel first, or it stays on top.
+                main.post(() -> Panels.closeAll(ctx));
                 main.post(() -> StandbyActivity.launch(ctx, false));
                 RefreshReceiver.scheduleNext(ctx);
             } else if ("hide_logo".equals(method)) {
